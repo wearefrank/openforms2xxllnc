@@ -1,0 +1,76 @@
+<Module xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../FrankConfig.xsd">
+    <Adapter
+        name="DeleteSourceDocument"
+        active="${openforms2xxllnc.workflows.cleanup-submission.enabled}"
+        >
+        <Receiver name="DeleteSourceDocument">
+            <JavaListener name="DeleteSourceDocument" />
+        </Receiver>
+
+        <Pipeline>
+            <Exits>
+                <Exit name="EXIT" state="SUCCESS" />
+                <Exit name="EXCEPTION" state="ERROR" />
+            </Exits>
+
+            <SenderPipe
+                name="GetAuthorizationHeaderForDocumentenApi"
+                getInputFromFixedValue="&lt;dummy/&gt;"
+                preserveInput="true"
+                >
+                <IbisLocalSender
+                    name="GetAuthorizationHeaderForDocumentenApiSender"
+                    javaListener="GenerateAuthorizationHeaderForDocumentenApi"
+                    returnedSessionKeys="Error,Authorization"
+                    >
+                </IbisLocalSender>
+                <Forward name="success" path="DeleteDocumentSender" />
+            </SenderPipe>
+
+            <SenderPipe
+                name="DeleteDocumentSender"
+                >
+                <HttpSender
+                    name="DeleteDocumentHttpSender"
+                    methodType="DELETE"
+                    headersParams="Authorization"
+                    resultStatusCodeSessionKey="DeleteDocumentStatusCode"
+                    timeout="${openforms2xxllnc.connections.documenten-api.timeout}"
+                    >
+                    <Param name="Authorization" sessionKey="Authorization" hidden="true" />
+                    <Param name="url" xpathExpression="/url" />
+                </HttpSender>
+                <Forward name="success" path="CheckDocumentDeleted" />
+            </SenderPipe>
+
+            <!-- 404/410 (already deleted) count as success to keep retries idempotent. -->
+            <IfPipe
+                name="CheckDocumentDeleted"
+                getInputFromFixedValue="&lt;dummy/&gt;"
+                preserveInput="true"
+                xpathExpression="$StatusCode = ('200', '204', '404', '410')"
+                >
+                <Param name="StatusCode" sessionKey="DeleteDocumentStatusCode" />
+                <Forward name="then" path="EXIT" />
+                <Forward name="else" path="DeleteDocumentErrorJsonToXml" />
+            </IfPipe>
+
+            <JsonPipe
+                name="DeleteDocumentErrorJsonToXml"
+                >
+                <Forward name="success" path="BuildDeleteDocumentErrorMessage" />
+            </JsonPipe>
+
+            <XsltPipe
+                name="BuildDeleteDocumentErrorMessage"
+                styleSheetName="Common/xsl/CreateDeleteErrorMessage.xslt"
+                >
+                <Param name="TargetUrl" sessionKey="originalMessage" xpathExpression="/url" />
+                <Param name="StatusCode" sessionKey="DeleteDocumentStatusCode" />
+                <Forward name="success" path="DocumentDeletionFailed" />
+            </XsltPipe>
+
+            <ExceptionPipe name="DocumentDeletionFailed" />
+        </Pipeline>
+    </Adapter>
+</Module>

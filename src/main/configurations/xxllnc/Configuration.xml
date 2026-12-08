@@ -1,5 +1,6 @@
 <!DOCTYPE configuration [
     <!ENTITY ConvertISO639Taal SYSTEM "./Configuration_ConvertISO639Taal.xml">
+    <!ENTITY DeleteSourceDocument SYSTEM "./Configuration_DeleteSourceDocument.xml">
     <!ENTITY GenerateAuthorizationHeaderForDocumentenApi SYSTEM "./Configuration_GenerateAuthorizationHeaderForDocumentenApi.xml">
     <!ENTITY GenerateAuthorizationHeaderForNotificatiesApi SYSTEM "./Configuration_GenerateAuthorizationHeaderForNotificatiesApi.xml">
     <!ENTITY Handler_AddDocumentsToCaseCommand SYSTEM "./Configuration_Handler_AddDocumentsToCaseCommand.xml">
@@ -19,6 +20,7 @@
 
 <configuration name="xxllnc">
     &ConvertISO639Taal;
+    &DeleteSourceDocument;
     &GenerateAuthorizationHeaderForDocumentenApi;
     &GenerateAuthorizationHeaderForNotificatiesApi;
     &Handler_AddDocumentsToCaseCommand;
