@@ -38,6 +38,32 @@ Ensure that Docker is installed on your computer and proceed as follows:
 
 # Local Development
 
+## Source Cleanup
+
+After every document of a submission has received a StUF `Bv03` acknowledgement, the integration queues a `CleanupSubmissionCommand`. The handler deletes the submitted source documents from the Documenten API first and afterwards deletes the source object from the Objects API. The source object is only deleted when the submission arrived through the Notificaties API route; when Open Forms uses this integration directly as its Objects API there is no source object to delete. HTTP `404`/`410` responses are treated as already deleted, keeping retries idempotent. Rejected submissions and failed uploads do not queue cleanup. Notifications other than `create` are ignored, including notifications caused by cleanup.
+
+Cleanup is disabled by default for backwards compatibility. Enable it with:
+
+```properties
+openforms2xxllnc.workflows.cleanup-submission.enabled=true
+```
+
+The configured Objects API and Documenten API credentials need DELETE permissions for the integration's dedicated object and document types. Failed cleanup messages remain in the `Handler_CleanupSubmissionCommand` error storage. Automatic cleanup retries follow the existing `openforms2xxllnc.workflows.auto-retries` defaults (disabled by default). Override these properties to configure cleanup independently:
+
+```properties
+openforms2xxllnc.workflows.auto-retries.cleanup-submission.enabled=true
+openforms2xxllnc.workflows.auto-retries.cleanup-submission.cron-expression=0 0/30 * * * ?
+openforms2xxllnc.workflows.auto-retries.cleanup-submission.max-retries=5
+```
+
+### Manual Cleanup Tests
+
+Use the `notificaties HappyFlowPersoon` and `notificaties UploadFailure` cases in `e2e/SoapUI/openforms2xxllnc-e2e-soapui-project.xml`, with all five mock services running and the local SoapUI global property `notificationAuthorization` configured. Both cases require `openforms2xxllnc.workflows.cleanup-submission.enabled=true`. Run cases sequentially because the mocks share project properties.
+
+- Happy flow: verifies the object fetch, two StUF uploads, and deletion of both documents followed by the source object. Inspect `Handler_CleanupSubmissionCommand` in Ladybug for the individual HTTP results.
+- Upload failure: the StUF upload mock returns a non-`Bv03` acknowledgement. The case verifies that no DELETE calls reach the mocks and that a new entry appears in the `Handler_AddDocumentsToCaseCommand` error store, checked through the Frank console API (override the `frankConsoleApiBaseUrl` project property when the console is not at `http://localhost:9000/iaf/api`).
+- Cleanup failure: set the test-case property `cleanupDocumentStatus` (or `cleanupObjectStatus`) to `500` and run the happy flow; its final assertion should fail. Restore the **project** property to `204` and manually retry the `Handler_CleanupSubmissionCommand` error-store message. The upload count must remain two.
+
 ## Local Development Docusaurus
 1. Navigate to "docusaurus" subfolder with `cd ./docusaurus`.
 2. Install dependencies with `npm install`.

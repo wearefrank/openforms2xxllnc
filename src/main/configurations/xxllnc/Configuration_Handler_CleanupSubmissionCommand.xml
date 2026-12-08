@@ -1,0 +1,93 @@
+<Module xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../FrankConfig.xsd">
+    <Adapter
+        name="Handler_CleanupSubmissionCommand"
+        active="${openforms2xxllnc.workflows.cleanup-submission.enabled}"
+        >
+        <Receiver
+            name="Handler_CleanupSubmissionCommand"
+            transactionAttribute="Required"
+            pollInterval="5"
+            maxRetries="0"
+            >
+            <MessageStoreListener
+                name="Handler_CleanupSubmissionCommand"
+                slotId="${instance.name}/CleanupSubmissionCommand"
+                peekUntransacted="true"
+                />
+        </Receiver>
+
+        <Pipeline>
+            <Exits>
+                <Exit name="EXIT" state="SUCCESS" />
+                <Exit name="EXCEPTION" state="ERROR" />
+            </Exits>
+
+            <ForEachChildElementPipe
+                name="DeleteSourceDocuments"
+                getInputFromSessionKey="originalMessage"
+                elementXPathExpression="/*/url"
+                parallel="false"
+                >
+                <IbisLocalSender
+                    name="DeleteSourceDocumentSender"
+                    javaListener="DeleteSourceDocument"
+                    >
+                </IbisLocalSender>
+                <Forward name="success" path="CheckForSourceObjectToDelete" />
+            </ForEachChildElementPipe>
+
+            <!-- Only the notificaties-api route provides a SourceObjectUrl.
+                 When this integration is setup AS the objects-api there is no object to delete. -->
+            <IfPipe
+                name="CheckForSourceObjectToDelete"
+                getInputFromSessionKey="originalMessage"
+                xpathExpression="/*/SourceObjectUrl != ''"
+                >
+                <Forward name="then" path="GetAuthorizationHeaderForObjectsApi" />
+                <Forward name="else" path="EXIT" />
+            </IfPipe>
+
+            <SenderPipe
+                name="GetAuthorizationHeaderForObjectsApi"
+                getInputFromFixedValue="&lt;dummy/&gt;"
+                >
+                <IbisLocalSender
+                    name="GetAuthorizationHeaderForObjectsApiSender"
+                    javaListener="GenerateAuthorizationHeaderForObjectsApi"
+                    returnedSessionKeys="Error,Authorization"
+                    >
+                </IbisLocalSender>
+                <Forward name="success" path="DeleteSourceObjectSender" />
+            </SenderPipe>
+
+            <SenderPipe
+                name="DeleteSourceObjectSender"
+                >
+                <HttpSender
+                    name="DeleteSourceObjectHttpSender"
+                    methodType="DELETE"
+                    headersParams="Authorization"
+                    resultStatusCodeSessionKey="DeleteSourceObjectStatusCode"
+                    timeout="${openforms2xxllnc.connections.objects-api.timeout}"
+                    >
+                    <Param name="Authorization" sessionKey="Authorization" hidden="true" />
+                    <Param name="url" sessionKey="originalMessage" xpathExpression="/*/SourceObjectUrl" />
+                </HttpSender>
+                <Forward name="success" path="CheckSourceObjectDeleted" />
+            </SenderPipe>
+
+            <!-- 404/410 are accepted to keep retries idempotent when the object was already deleted. -->
+            <IfPipe
+                name="CheckSourceObjectDeleted"
+                getInputFromFixedValue="&lt;dummy/&gt;"
+                xpathExpression="$StatusCode = ('200', '204', '404', '410')"
+                >
+                <Param name="StatusCode" sessionKey="DeleteSourceObjectStatusCode" />
+                <Forward name="then" path="EXIT" />
+                <Forward name="else" path="SourceObjectDeletionFailed" />
+            </IfPipe>
+
+            <ExceptionPipe name="SourceObjectDeletionFailed" />
+        </Pipeline>
+    </Adapter>
+</Module>

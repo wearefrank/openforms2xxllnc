@@ -1,9 +1,11 @@
 <!DOCTYPE configuration [
     <!ENTITY ConvertISO639Taal SYSTEM "./Configuration_ConvertISO639Taal.xml">
+    <!ENTITY DeleteSourceDocument SYSTEM "./Configuration_DeleteSourceDocument.xml">
     <!ENTITY GenerateAuthorizationHeaderForDocumentenApi SYSTEM "./Configuration_GenerateAuthorizationHeaderForDocumentenApi.xml">
     <!ENTITY GenerateAuthorizationHeaderForNotificatiesApi SYSTEM "./Configuration_GenerateAuthorizationHeaderForNotificatiesApi.xml">
     <!ENTITY Handler_AddDocumentsToCaseCommand SYSTEM "./Configuration_Handler_AddDocumentsToCaseCommand.xml">
     <!ENTITY Handler_AddDocumentToCaseCommand SYSTEM "./Configuration_Handler_AddDocumentToCaseCommand.xml">
+    <!ENTITY Handler_CleanupSubmissionCommand SYSTEM "./Configuration_Handler_CleanupSubmissionCommand.xml">
     <!ENTITY Handler_SendNoReplyUserEmailCommand SYSTEM "./Configuration_Handler_SendNoReplyUserEmailCommand.xml">
     <!ENTITY ImportFromLocalFS SYSTEM "./Configuration_ImportFromLocalFS.xml">
     <!ENTITY Notificaties_Subscribe SYSTEM "./Configuration_Notificaties_Subscribe.xml">
@@ -18,10 +20,12 @@
 
 <configuration name="xxllnc">
     &ConvertISO639Taal;
+    &DeleteSourceDocument;
     &GenerateAuthorizationHeaderForDocumentenApi;
     &GenerateAuthorizationHeaderForNotificatiesApi;
     &Handler_AddDocumentsToCaseCommand;
     &Handler_AddDocumentToCaseCommand;
+    &Handler_CleanupSubmissionCommand;
     &Handler_SendNoReplyUserEmailCommand;
     &ImportFromLocalFS;
     &RetryScheduler;
