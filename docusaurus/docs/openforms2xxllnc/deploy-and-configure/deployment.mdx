@@ -1,0 +1,116 @@
+---
+sidebar_position: 20
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Deploy the integration
+
+Openforms2xxllnc needs a database for its message queues, access to the Documenten API and the three [xxllnc StUF bindings](./connections.md). The [registration route](./registration.mdx) determines whether you also need a separate Objects API and Notificaties API. SMTP is optional.
+
+<Tabs groupId="deployment" queryString>
+<TabItem value="docker" label="Docker">
+
+### Start from a checkout
+
+1. For a local test, start the integration and its reverse proxy from the repository root:
+
+   ```bash
+   docker compose -f docker-compose.frank.dev.yaml up --build -d
+   docker compose -f docker-compose.frank.dev.yaml ps
+   ```
+
+1. Open `http://localhost:8080/` for the Frank!Console. The proxy on port `9000` forwards listener paths to `/api/` on the Frank container. This stack does **not** start Open Forms, the source APIs or xxllnc.
+1. For a development PostgreSQL database instead of the default file-backed H2, include `-f docker-compose.frank.postgres.yaml` in both commands. This override also selects the PostgreSQL datasource. Do not copy its development authentication settings into production.
+
+### Run a release image
+
+For a deployment using a published image, select a tested tag from the [integration releases](https://github.com/wearefrank/openforms2xxllnc/releases). In the repository's base Compose service, `VERSION` selects the `wearefrank/openforms2xxllnc` image tag. Prepare a deployment override before starting it:
+
+- Supply the integration's [connection settings](./connections.md) as environment properties on `frank`. Mount a deployment-specific `credentials.properties` **read-only** at `/opt/frank/secrets/credentials.properties`. Never use the example credentials as production credentials.
+- Configure and back up the queue database. The base Compose service mounts `frank-h2db-data` at `/opt/frank/h2` and `frank-logs` at `/usr/local/tomcat/logs`. Do not remove the data volume to clear a failing message.
+- Restrict the listener to the expected caller, protect the management endpoints separately, and terminate TLS at your deployment boundary.
+
+For example, after setting `VERSION` and creating your own override:
+
+```bash
+docker compose -f docker-compose.yaml -f deployment.override.yaml config --quiet
+docker compose -f docker-compose.yaml -f deployment.override.yaml up --no-build --pull always -d
+```
+
+`deployment.override.yaml` is your deployment file, not a file shipped in this repository. For a custom mail template, mount a **single file** at `/opt/frank/resources/MailTemplates.xml`; mounting over the whole resources directory would hide other application resources.
+
+</TabItem>
+<TabItem value="helm" label="Kubernetes / Helm">
+
+### Select a chart and image
+
+Use the [Openforms2xxllnc chart](https://github.com/wearefrank/charts/tree/main/charts/openforms2xxllnc), not the ZaakBrug or generic Frank!Framework chart:
+
+```bash
+helm repo add wearefrank https://wearefrank.github.io/charts
+helm repo update wearefrank
+helm search repo wearefrank/openforms2xxllnc --versions
+```
+
+Chart version and application version are independent. `helm show chart` reports `appVersion`; unless overridden by `image.tag`, that is the application image tag. Select a chart and check the image supports the features you intend to use. The following example renders chart `1.1.1`; it does not imply that chart's default image implements source cleanup.
+
+```bash
+helm show chart wearefrank/openforms2xxllnc --version 1.1.1
+helm show values wearefrank/openforms2xxllnc --version 1.1.1
+```
+
+### Configure the namespace
+
+1. Provision the database and an existing Kubernetes Secret in the target namespace. The file named by `frank.credentials.key` must contain the database credentials and the aliases used for outbound calls and callback authentication.
+1. Set the stage, database, integration properties and network access. The following is a **fragment** for an example test deployment; replace the hostnames, aliases and service endpoints for your environment. The default chart service is `ClusterIP`; configure protected ingress or another route when callers are outside the cluster.
+
+   ```yaml title="values.yaml (example)"
+   frank:
+     dtap:
+       stage: TST
+     credentials:
+       secret: openforms2xxllnc-credentials
+       key: credentials.properties
+   connections:
+     create: true
+     jdbc:
+       - name: ""
+         type: postgresql
+         host: postgres.example.invalid
+         database: openforms2xxllnc
+         username: "${database/username}"
+         password: "${database/password}"
+   openforms2xxllnc:
+     connections:
+       beantwoordVraag:
+         endpoint: https://xxllnc.example.invalid/zds/BeantwoordVraag
+       vrijeBerichten:
+         endpoint: https://xxllnc.example.invalid/zds/VrijBericht
+       ontvangAsynchroon:
+         endpoint: https://xxllnc.example.invalid/zds/OntvangAsynchroon
+   ```
+
+1. Render and inspect the Deployment, ConfigMaps, image, datasource and Service before installing. Provide an actual database, the named Secret and the settings for your registration route; a successful render does not test connectivity.
+
+   ```bash
+   helm template openforms2xxllnc wearefrank/openforms2xxllnc --version 1.1.1 -f values.yaml
+   helm upgrade --install openforms2xxllnc wearefrank/openforms2xxllnc --version 1.1.1 --namespace integrations -f values.yaml --wait
+   ```
+
+The chart maps camelCase values to the application's dotted properties. Check the rendered `-specifics` ConfigMap rather than assuming an image default survives. In particular, chart `1.1.1` enables automatic retries, supplies example callback and service URLs, and generates a mail-template file from an **empty list** unless configured. Its persistence option mounts heap dumps, not a database for the queues.
+
+:::warning[Check the example callback URL]
+The chart's example `openforms2xxllnc.connections.notificatiesApi.subscription.callback` is `https://openforms2xxllnc/api/v1/form-object-callback`. Frank!Framework puts `/api` in front of the path of an API listener, so that URL stands for a listener with the path `/v1/form-object-callback`. This integration has no such listener. Its callback listener is `/notificaties/api/v1/notificaties`, so directly on Frank!Framework the URL ends in `/api/notificaties/api/v1/notificaties`. If a gateway sits in between, use the URL under which the gateway forwards to that path. Create the subscription only after the callback is correct: see [Create the Notificaties API subscription](./registration.mdx#create-the-notificaties-api-subscription).
+:::
+
+</TabItem>
+</Tabs>
+
+## Verify before accepting submissions
+
+1. Check `/iaf/api/server/health` on the protected application endpoint and inspect the receivers in the Frank!Console. A healthy process does not prove external calls work.
+1. Use a synthetic open case and its authenticated initiator. On the notification route, first check that the [subscription exists](./registration.mdx#create-the-notificaties-api-subscription). Verify receipt, case lookup, a `Bv03` for each expected upload, and the documents on the case.
+1. Submit a synthetic rejection case and verify the configured [email or error outcome](./rejection-email.mdx). Test [source cleanup](../use-and-operate/workflows/source-cleanup.md) only against disposable source resources.
+1. Confirm the [retention and access settings](../use-and-operate/privacy.md) before processing personal data.

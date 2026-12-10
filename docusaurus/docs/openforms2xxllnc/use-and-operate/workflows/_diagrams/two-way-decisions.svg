@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 660">
+  <title id="two-way-title">Decisions and queue boundaries in two-way communication</title>
+  <desc id="two-way-desc">The selector receives the submission. Invalid or unauthenticated forms stop with an error. Case missing, wrong initiator or closed case goes to the notification decision: queue rejection mail if configured, otherwise report an error. Accepted submissions queue the uploads. A failed upload stops cleanup. Successful uploads or an accepted submission without documents may proceed to the optional cleanup command.</desc>
+  <defs><marker id="two-way-arrow" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto"><path class="waf-flow__arrowhead" d="M0 0 L10 5 L0 10Z"/></marker></defs>
+  <g class="waf-flow__arrows" marker-end="url(#two-way-arrow)">
+    <path d="M135 65V109"/><path d="M265 35H385"/>
+    <path d="M135 170V208"/><path d="M135 270V308"/><path d="M135 370V419"/>
+    <path d="M265 140H350V240H385"/><path d="M265 240H385"/><path d="M265 340H350V240" marker-end="none"/>
+    <path d="M505 274V305"/><path d="M265 451H385"/>
+    <path d="M135 482V539"/><path d="M135 602V623"/><path d="M265 572H385"/>
+  </g>
+  <g class="waf-flow__blocks">
+    <rect x="5" y="5" width="260" height="60" rx="4"/><rect x="390" y="5" width="245" height="60" rx="4"/>
+    <rect x="5" y="113" width="260" height="57" rx="4"/><rect x="5" y="212" width="260" height="58" rx="4"/>
+    <rect x="5" y="312" width="260" height="58" rx="4"/><rect x="390" y="212" width="245" height="62" rx="4"/>
+    <rect x="390" y="310" width="245" height="60" rx="4"/>
+    <rect x="5" y="423" width="260" height="59" rx="4"/><rect x="390" y="423" width="245" height="59" rx="4"/>
+    <rect x="5" y="543" width="260" height="59" rx="4"/>
+  </g>
+  <g class="waf-flow__labels">
+    <text x="17" y="30">Queued submission<tspan x="17" dy="21">Select authenticated form</tspan></text>
+    <text x="402" y="30">Stop: selection error<tspan x="402" dy="21">No email or cleanup</tspan></text>
+    <text x="17" y="137">Case found?<tspan x="17" dy="21">Look up zaaknummer</tspan></text>
+    <text x="17" y="237">Initiator matches?<tspan x="17" dy="21">Compare BSN or KvK</tspan></text>
+    <text x="17" y="337">Case still open?<tspan x="17" dy="21">Check einddatum</tspan></text>
+    <text x="402" y="237">Functional rejection<tspan x="402" dy="21">Choose reason and action</tspan></text>
+    <text x="402" y="335">Queue email if enabled<tspan x="402" dy="21">Otherwise: workflow error</tspan></text>
+    <text x="17" y="447">Upload documents, if any<tspan x="17" dy="21">Queued list, one file at a time</tspan></text>
+    <text x="402" y="447">Stop: upload error<tspan x="402" dy="21">Do not queue cleanup</tspan></text>
+    <text x="17" y="578">Cleanup enabled?</text>
+  </g>
+  <g class="waf-flow__edge-labels">
+    <text x="280" y="26">Unsupported</text><text x="144" y="92">Accepted form</text>
+    <text x="145" y="195">Yes</text><text x="145" y="295">Yes</text><text x="145" y="399">Yes</text>
+    <text x="279" y="132">No</text><text x="279" y="232">No</text><text x="279" y="332">No</text>
+    <text x="275" y="444">Failed</text><text x="144" y="513">All acknowledged or no documents</text>
+    <text x="145" y="619">No</text><text x="280" y="565">Yes</text>
+  </g>
+  <g class="waf-flow__result">
+    <rect x="5" y="626" width="260" height="31" rx="4"/><text x="17" y="648">Keep source resources</text>
+    <rect x="390" y="550" width="245" height="46" rx="4"/><text x="402" y="578">Queue source cleanup</text>
+  </g>
+</svg>

@@ -2,7 +2,7 @@ import {themes as prismThemes} from 'prism-react-renderer';
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 
-const organizationName: String = 'WeAreFrank';
+const organizationName: String = 'wearefrank';
 const projectName: String = 'openforms2xxllnc';
 
 const config: Config = {
@@ -23,7 +23,7 @@ const config: Config = {
 
 
   onBrokenLinks: 'throw',
-  onBrokenMarkdownLinks: 'warn',
+  onBrokenMarkdownLinks: 'throw',
 
   // Even if you don't use internationalization, you can use this field to set
   // useful metadata like html lang. For example, if your site is Chinese, you
@@ -77,7 +77,7 @@ const config: Config = {
     footer: {
       links: [
         {
-          title: `${organizationName}`,
+          title: 'WeAreFrank!',
           items: [
             {
               label: 'WeAreFrank',
@@ -119,10 +119,10 @@ const config: Config = {
           ],
         },
       ],
-      copyright: `Copyright © ${new Date().getFullYear()} ${organizationName}. Built with Docusaurus.`,
+      copyright: `Copyright © ${new Date().getFullYear()} WeAreFrank! Built with Docusaurus.`,
     },
     prism: {
-      theme: prismThemes.github,
+      theme: prismThemes.dracula,
       darkTheme: prismThemes.dracula,
     },
   } satisfies Preset.ThemeConfig,

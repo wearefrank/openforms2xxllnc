@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 428">
+  <title id="submission-flow-title">Two routes from Open Forms to an existing case</title>
+  <desc id="submission-flow-description">Open Forms either posts directly to Frank or stores the submission in a separate Objects API. In the latter route, Frank fetches the object on a create notification. Both routes queue the submission, validate the case and its initiator, then retrieve and add the documents to the case.</desc>
+  <defs>
+    <marker id="submission-flow-arrow" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto">
+      <path class="waf-flow__arrowhead" d="M0 0 L10 5 L0 10 Z"/>
+    </marker>
+  </defs>
+  <g class="waf-flow__arrows" marker-end="url(#submission-flow-arrow)">
+    <path d="M164 60 V92"/>
+    <path d="M476 60 V92"/>
+    <path d="M164 156 V175 H320 V199"/>
+    <path d="M476 156 V175 H320" marker-end="none"/>
+    <path d="M320 260 V292"/>
+    <path d="M320 352 V380"/>
+  </g>
+  <g class="waf-flow__blocks">
+    <rect x="14" y="4" width="300" height="56" rx="4"/>
+    <rect x="326" y="4" width="300" height="56" rx="4"/>
+    <rect x="14" y="96" width="300" height="60" rx="4"/>
+    <rect x="326" y="96" width="300" height="60" rx="4"/>
+    <rect x="120" y="204" width="400" height="56" rx="4"/>
+    <rect x="120" y="296" width="400" height="56" rx="4"/>
+  </g>
+  <g class="waf-flow__labels">
+    <text x="30" y="28">Open Forms sends directly<tspan x="30" dy="20">No separate Objects API</tspan></text>
+    <text x="342" y="28">Open Forms stores an object<tspan x="342" dy="20">Separate Objects API</tspan></text>
+    <text x="30" y="120">Objects API create endpoint<tspan x="30" dy="21">Accept the submission</tspan></text>
+    <text x="342" y="120">Notificaties API callback<tspan x="342" dy="21">Fetch the object on create</tspan></text>
+    <text x="136" y="228">Queue and validate the submission<tspan x="136" dy="20">Check the case initiator and case status</tspan></text>
+    <text x="136" y="320">Fetch and upload documents<tspan x="136" dy="20">Documenten API to xxllnc via StUF</tspan></text>
+  </g>
+  <g class="waf-flow__result">
+    <rect x="120" y="384" width="400" height="40" rx="4"/>
+    <text x="136" y="410">Documents added to the existing case</text>
+  </g>
+</svg>

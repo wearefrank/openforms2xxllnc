@@ -1,41 +1,39 @@
-# Website
+# Openforms2xxllnc documentation
 
-This website is built using [Docusaurus](https://docusaurus.io/), a modern static website generator.
+The [documentation site](https://wearefrank.github.io/openforms2xxllnc/) uses [Docusaurus](https://docusaurus.io/). The pages live in [`docs/openforms2xxllnc`](./docs/openforms2xxllnc/index.md). Follow the [writing and sidebar conventions](./docs/_README.md) when adding pages.
 
-### Installation
+## Standard layout
 
-```
-$ yarn
-```
+The documentation of a component uses the same top-level sections as every other WeAreFrank! component. Leave out a section that does not apply, but keep the names and order, so links and navigation work the same everywhere.
 
-### Local Development
-
-```
-$ yarn start
-```
-
-This command starts a local development server and opens up a browser window. Most changes are reflected live without having to restart the server.
-
-### Build
-
-```
-$ yarn build
+```txt
+docs/openforms2xxllnc
+-- index.md                 Overview: purpose, connected systems, documented version
+-- deploy-and-configure/    Platform requirements, deployment, configuration
+-- use-and-operate/         Functional behavior, workflows, operations, troubleshooting, privacy
+-- develop/                 Architecture, local development, testing, build and release, reuse
+-- reference/               Properties, adapters, interfaces
+-- releases/                Versions, compatibility, upgrade notes
 ```
 
-This command generates static content into the `build` directory and can be served using any static contents hosting service.
+1. Keep Frank!Framework topics that apply to every application, such as database connections or endpoint security, out of these pages. State the requirement on the **Platform requirements** page and link to the platform documentation for the how.
+1. Document what the integration needs, not what the platform does. Links point from the component to the platform, never the other way around.
+1. Keep the documentation in this repository. Other repositories that use the component link to these pages instead of copying them.
+1. Mark behavior that depends on an unreleased change, and name the change.
 
-### Deployment
+## Develop and build locally
 
-Using SSH:
+Use Node.js 24 to match CI. From this directory:
 
-```
-$ USE_SSH=true yarn deploy
-```
-
-Not using SSH:
-
-```
-$ GIT_USER=<Your GitHub username> yarn deploy
+```bash
+npm ci
+npm start
 ```
 
-If you are using GitHub pages for hosting, this command is a convenient way to build the website and push to the `gh-pages` branch.
+To check links and generate the static site in `build`, run `npm run build`. Preview the result with `npm run serve`.
+
+## Publish to GitHub Pages
+
+The [Documentation workflow](../.github/workflows/documentation.yml) builds pull requests that change the site. It publishes documentation changes on `main`, independently of the application release. You can also run the workflow manually from `main` to republish the site.
+
+In the repository's **Settings > Pages**, set **Source** to **GitHub Actions**. The `github-pages` environment must allow deployments from `main`. There is no `gh-pages` branch to maintain.
