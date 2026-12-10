@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 349">
+  <title id="cleanup-flow-title">Opt-in source cleanup after a successful submission</title>
+  <desc id="cleanup-flow-description">After an accepted submission and successful acknowledgements for all uploads, the integration queues cleanup only if it is enabled. It deletes the source documents first. The direct route stops there. The notification route then deletes the source object.</desc>
+  <defs>
+    <marker id="cleanup-flow-arrow" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto">
+      <path class="waf-flow__arrowhead" d="M0 0 L10 5 L0 10 Z"/>
+    </marker>
+  </defs>
+  <g class="waf-flow__arrows" marker-end="url(#cleanup-flow-arrow)">
+    <path d="M320 60 V92"/>
+    <path d="M320 152 V184"/>
+    <path d="M320 244 V265 H164 V288"/>
+    <path d="M320 265 H476 V288"/>
+  </g>
+  <g class="waf-flow__blocks">
+    <rect x="120" y="4" width="400" height="56" rx="4"/>
+    <rect x="120" y="96" width="400" height="56" rx="4"/>
+    <rect x="120" y="188" width="400" height="56" rx="4"/>
+  </g>
+  <g class="waf-flow__labels">
+    <text x="136" y="28">Submission accepted<tspan x="136" dy="20">All uploads acknowledged, if any</tspan></text>
+    <text x="136" y="120">If cleanup is enabled<tspan x="136" dy="20">Queue a separate cleanup command</tspan></text>
+    <text x="136" y="212">Delete the source documents first<tspan x="136" dy="20">One DELETE per distinct source document</tspan></text>
+  </g>
+  <g class="waf-flow__result">
+    <rect x="14" y="292" width="300" height="56" rx="4"/>
+    <text x="30" y="316">Direct Objects API route<tspan x="30" dy="20">No source object to delete</tspan></text>
+    <rect x="326" y="292" width="300" height="56" rx="4"/>
+    <text x="342" y="316">Notification route<tspan x="342" dy="20">Delete the source object</tspan></text>
+  </g>
+</svg>

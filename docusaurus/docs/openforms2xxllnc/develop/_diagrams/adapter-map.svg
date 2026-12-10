@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 570">
+  <title id="adapter-map-title">How the adapters hand work to each other</title>
+  <desc id="adapter-map-description">Two entry adapters feed one submission queue. The notification callback fetches the object and then calls the Objects API adapter. The submission queue is read by the selector, which runs the two-way workflow. The workflow queues either an upload command, read by the upload handlers, or an email command, read by the mail handler.</desc>
+  <defs>
+    <marker id="adapter-map-arrow" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto">
+      <path class="waf-flow__arrowhead" d="M0 0 L10 5 L0 10 Z"/>
+    </marker>
+  </defs>
+  <g class="waf-flow__arrows" marker-end="url(#adapter-map-arrow)">
+    <path d="M345 33 H271"/>
+    <path d="M135 61 V101"/>
+    <path d="M135 161 V201"/>
+    <path d="M135 261 V301"/>
+    <path d="M135 361 V401"/>
+    <path d="M265 333 H305 V433 H341"/>
+    <path d="M135 461 V501"/>
+    <path d="M490 461 V501"/>
+  </g>
+  <g class="waf-flow__blocks">
+    <rect x="5" y="5" width="260" height="56" rx="4"/>
+    <rect x="345" y="5" width="290" height="56" rx="4"/>
+    <rect x="5" y="105" width="260" height="56" rx="4"/>
+    <rect x="5" y="205" width="260" height="56" rx="4"/>
+    <rect x="5" y="305" width="260" height="56" rx="4"/>
+    <rect x="5" y="405" width="260" height="56" rx="4"/>
+    <rect x="345" y="405" width="290" height="56" rx="4"/>
+  </g>
+  <g class="waf-flow__labels">
+    <text x="17" y="29">Direct endpoint<tspan x="17" dy="21">objects_object_create</tspan></text>
+    <text x="357" y="29">Notification endpoint<tspan x="357" dy="21">Fetches the object first</tspan></text>
+    <text x="17" y="129">Submission queue<tspan x="17" dy="21">WorkflowSelector</tspan></text>
+    <text x="17" y="229">Selector<tspan x="17" dy="21">Convert, choose the workflow</tspan></text>
+    <text x="17" y="329">Two-way workflow<tspan x="17" dy="21">Validate case and initiator</tspan></text>
+    <text x="17" y="429">Upload queue<tspan x="17" dy="21">AddDocumentsToCaseCommand</tspan></text>
+    <text x="357" y="429">Email queue<tspan x="357" dy="21">SendNoReplyUserEmailCommand</tspan></text>
+  </g>
+  <g class="waf-flow__edge-labels">
+    <text x="290" y="26">calls</text>
+    <text x="144" y="88">store</text>
+    <text x="144" y="188">poll</text>
+    <text x="144" y="288">run</text>
+    <text x="144" y="388">documents found</text>
+    <text x="272" y="325">rejected</text>
+    <text x="144" y="488">poll</text>
+    <text x="499" y="488">poll</text>
+  </g>
+  <g class="waf-flow__result">
+    <rect x="5" y="505" width="260" height="56" rx="4"/>
+    <text x="17" y="529">Upload handlers<tspan x="17" dy="21">Fetch, then StUF per document</tspan></text>
+    <rect x="345" y="505" width="290" height="56" rx="4"/>
+    <text x="357" y="529">Mail handler<tspan x="357" dy="21">Template, then SMTP</tspan></text>
+  </g>
+</svg>

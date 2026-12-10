@@ -100,14 +100,3 @@ jobs:
       dockerhub-token: ${{ secrets.DOCKERHUB_TOKEN }}
     with:
       version: ${{ needs.analyze-commits.outputs.version-next }}
-
-  docusaurus-release:
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    needs: 
-      - release
-    # Set to true to enable Docusaurus publishing to GitHub Pages
-    if: false
-    uses: wearefrank/ci-cd-templates/.github/workflows/docusaurus-release.yml@fcd9bc33af82f29f162307f8c30433b8730b6a01 #1.4.0

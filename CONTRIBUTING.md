@@ -6,7 +6,7 @@ This project builds the following artifacts:
 
 # CI/CD
 
-We use conventional commits, see https://www.conventionalcommits.org/en/v1.0.0/. Releases are created automatically by GitHub Actions, see [.github/workflows/ci.yaml](.github/workflows/ci.yaml) and [.github/workflows/release.yaml](.github/workflows/release.yaml).
+We use conventional commits, see https://www.conventionalcommits.org/en/v1.0.0/. Application releases are created automatically by GitHub Actions, see [CI](.github/workflows/ci.yml) and [Release](.github/workflows/release.yml). The [Documentation workflow](.github/workflows/documentation.yml) publishes documentation changes to GitHub Pages independently.
 
 Please take care to write meaningful commit messages that result in meaningful entries in [CHANGELOG.md](CHANGELOG.md). Here is an example of the commit message for a breaking change:
 
@@ -63,10 +63,7 @@ Execute the following steps when bumping the Frank!Framework version:
 
 # Local Development
 ## Docusaurus
-1. Navigate to "docusaurus" subfolder with `cd ./docusaurus`.
-2. Install dependencies with `npm install`.
-3. Serve Docusaurus webserver locally with `docusaurus start`. By default it is served at `http://localhost:3000/`.
-4. Basic guide on how to use Docusaurus and a styleguide can be found at `./docusaurus/docs/_README.md`.
+See the [Docusaurus README](./docusaurus/README.md) for local development and publishing, and the [writing guide](./docusaurus/docs/_README.md) for page conventions.
 
 # Testing with SoapUI
 

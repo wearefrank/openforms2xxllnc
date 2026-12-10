@@ -6,35 +6,142 @@
 
 /* You can override the default Infima variables here. */
 :root {
-  --ifm-color-primary: #fdc300;
+  --waf-accent: #fdc300;
+  --waf-ink: #1e1e1e;
+  --waf-line: #e2e2e2;
+  --waf-stripe: #fafafa;
+  --waf-code-chip: #fff8dc;
+  --waf-diagram-block: var(--waf-ink);
+  --waf-diagram-outline: transparent;
+  --ifm-color-primary: var(--waf-accent);
   --ifm-color-primary-dark: #e4b000;
   --ifm-color-primary-darker: #d7a600;
   --ifm-color-primary-darkest: #b18900;
   --ifm-color-primary-light: #ffca17;
   --ifm-color-primary-lighter: #ffcd24;
   --ifm-color-primary-lightest: #ffd54a;
-  --ifm-footer-background-color: #1e1e1e;
+  --ifm-background-color: #fff;
+  --ifm-font-family-base: Gilroy, 'Helvetica Neue', Arial, sans-serif;
+  --ifm-font-family-monospace: Gilroy, 'Courier New', monospace;
+  --ifm-link-color: var(--waf-ink);
+  --ifm-menu-color-active: var(--waf-ink);
+  --ifm-navbar-link-hover-color: var(--waf-ink);
+  --ifm-tabs-color-active: var(--waf-ink);
+  --ifm-footer-background-color: var(--waf-ink);
   --ifm-footer-color: var(--ifm-footer-link-color);
   --ifm-footer-link-color: var(--ifm-color-white);
   --ifm-footer-title-color: var(--ifm-color-white);
   --ifm-code-font-size: 95%;
   --ifm-hero-background-color: var(--ifm-color-primary-darkest);
-  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
+  --docusaurus-highlighted-code-line-bg: rgba(255, 255, 255, 0.12);
 }
 
-/* For readability concerns, you should choose a lighter palette in dark mode. */
 [data-theme='dark'] {
-  --ifm-color-primary: #fdc300;
-  --ifm-color-primary-dark: #e4b000;
-  --ifm-color-primary-darker: #d7a600;
-  --ifm-color-primary-darkest: #b18900;
-  --ifm-color-primary-light: #ffca17;
-  --ifm-color-primary-lighter: #ffcd24;
-  --ifm-color-primary-lightest: #ffd54a;
-  --ifm-background-color: #1e1e1e;
-  --ifm-footer-background-color: #fdc300;
-  --ifm-footer-color: var(--ifm-footer-link-color);
-  --ifm-footer-link-color: var(--ifm-color-black);
-  --ifm-footer-title-color: var(--ifm-color-black);
-  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+  --waf-line: #4a4a4a;
+  --waf-stripe: #262626;
+  --waf-code-chip: #2b2b2b;
+  --waf-diagram-block: #2b2b2b;
+  --waf-diagram-outline: var(--waf-accent);
+  --ifm-background-color: var(--waf-ink);
+  --ifm-link-color: var(--waf-accent);
+  --ifm-menu-color-active: var(--waf-accent);
+  --ifm-navbar-link-hover-color: var(--waf-accent);
+  --ifm-tabs-color-active: var(--waf-accent);
+  --ifm-footer-background-color: var(--waf-accent);
+  --ifm-footer-link-color: var(--waf-ink);
+  --ifm-footer-title-color: var(--waf-ink);
+}
+
+.theme-doc-markdown > header > h1 {
+  border-bottom: 5px solid var(--waf-accent);
+  padding-bottom: 0.3em;
+}
+
+.theme-doc-markdown a:not(.hash-link) {
+  text-decoration: underline;
+  text-decoration-color: var(--waf-accent);
+  text-underline-offset: 0.17em;
+}
+
+.breadcrumbs__item--active .breadcrumbs__link,
+.table-of-contents__link:hover,
+.table-of-contents__link--active {
+  color: var(--ifm-link-color);
+}
+
+.theme-doc-markdown {
+  --ifm-table-border-color: var(--waf-line);
+  --ifm-table-stripe-background: var(--waf-stripe);
+}
+
+.theme-doc-markdown th {
+  background: var(--waf-ink);
+  color: var(--waf-accent);
+}
+
+[data-theme='dark'] .theme-doc-markdown th {
+  background: var(--waf-accent);
+  color: var(--waf-ink);
+}
+
+.theme-doc-markdown :not(pre) > code {
+  background: var(--waf-code-chip);
+  border-color: var(--waf-line);
+}
+
+.theme-doc-markdown .alert--warning {
+  --ifm-alert-background-color: var(--ifm-background-color);
+  --ifm-alert-border-color: #878787;
+  --ifm-alert-foreground-color: var(--ifm-font-color-base);
+}
+
+.theme-doc-markdown .alert--success {
+  --ifm-alert-background-color: var(--waf-code-chip);
+  --ifm-alert-border-color: var(--waf-accent);
+  --ifm-alert-foreground-color: var(--ifm-font-color-base);
+}
+
+.waf-flow {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  margin-bottom: var(--ifm-paragraph-margin-bottom);
+  font-family: var(--ifm-font-family-base);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.waf-flow__arrows {
+  fill: none;
+  stroke: var(--waf-accent);
+  stroke-width: 2px;
+}
+
+.waf-flow__arrowhead,
+.waf-flow__result rect {
+  fill: var(--waf-accent);
+}
+
+.waf-flow__blocks rect {
+  fill: var(--waf-diagram-block);
+  stroke: var(--waf-diagram-outline);
+}
+
+.waf-flow__labels {
+  fill: #fff;
+}
+
+.waf-flow__result text {
+  fill: var(--waf-ink);
+}
+
+.waf-flow tspan {
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.waf-flow__edge-labels {
+  fill: var(--ifm-font-color-base);
+  font-size: 15px;
+  font-weight: 500;
 }

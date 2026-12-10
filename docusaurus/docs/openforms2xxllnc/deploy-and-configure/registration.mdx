@@ -1,0 +1,91 @@
+---
+sidebar_position: 30
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import RegistrationSystem from '@site/src/components/RegistrationSystem';
+
+# Open Forms registration
+
+Use the **Objects API** registration backend in Open Forms. In either setup, configure Open Forms to store the result PDF and attachments in the Documenten API, and give the integration read access to the document metadata and file contents at the URLs in the submission.
+
+## Choose how submissions arrive
+
+<Tabs groupId="registration-route" queryString>
+<TabItem value="direct" label="Direct Objects API">
+
+<RegistrationSystem />
+
+¹ Frank reads metadata and content from the Documenten API. With cleanup enabled, it also deletes processed source documents. There is no object server between Open Forms and Frank.
+
+1. Configure Open Forms to use the integration as the Objects API. The API base path on the provided reverse proxy is `/objects/api/v2`; the create endpoint is `POST /objects/api/v2/objects`.
+1. Restrict access to this endpoint to your Open Forms deployment. The create adapter queues requests; it does not authenticate the HTTP caller itself. See [platform requirements](./platform-requirements.md#endpoints-the-integration-offers).
+1. Submit an authenticated [two-way communication form](../use-and-operate/workflows/two-way-communication.md). Openforms2xxllnc queues the submission and returns `201 Created`. This confirms receipt, not that the case has been updated.
+1. Check `WorkflowSelector` and `Handler_AddDocumentsToCaseCommand` in the Frank!Console if the documents do not appear on the case.
+
+The integration accepts submissions for processing. It does not store a retrievable source object. You do not need a separate Objects API or a Notificaties API subscription for this route.
+
+</TabItem>
+<TabItem value="notification" label="Via Notificaties API">
+
+<RegistrationSystem notification />
+
+¹ Frank reads the document URLs from the fetched object. With cleanup enabled, it deletes the source documents and **then** the source object. The callback carries a reference, not the document bytes.
+
+1. Configure Open Forms to register with a separate Objects API. Make sure Openforms2xxllnc can read the objects created by Open Forms.
+1. Configure the `openforms2xxllnc.connections.notificaties-api` settings: the Notificaties API `.root-url` (with a trailing slash), the `.subscription.callback` URL, and the `.subscription.auth-alias` used to authenticate calls to that URL. The callback path on the provided proxy is `/notificaties/api/v1/notificaties`. Directly on Frank!Framework it is `/api/notificaties/api/v1/notificaties`. It must be reachable from the Notificaties API.
+1. [Create the subscription](#create-the-notificaties-api-subscription) once per environment. Nothing does this automatically.
+1. Submit an authenticated [two-way communication form](../use-and-operate/workflows/two-way-communication.md). On a create notification, the integration fetches the object from `resourceUrl` and queues it. Notifications for the `test` channel are acknowledged without processing. In release 1.2.10, every other notification on the subscribed channel is fetched and queued, whatever its action. The source cleanup change ([#144](https://github.com/wearefrank/openforms2xxllnc/pull/144)) ignores notifications whose action is not `create`.
+
+Do not expose `POST /objects/api/v2/objects` outside your cluster on this route. The notification callback queues submissions through that adapter, so it cannot be switched off. Block external access at your gateway instead.
+
+</TabItem>
+</Tabs>
+
+:::tip[Direct Frank!Framework access]
+The paths above are for the provided reverse proxy. Frank!Framework puts `/api` in front of the path of every API listener, so a call that goes straight to Frank!Framework includes it: `/api/objects/api/v2/objects` and `/api/notificaties/api/v1/notificaties`.
+:::
+
+## Create the Notificaties API subscription
+
+Only the notification route needs this. The subscription tells the Notificaties API to call the integration when Open Forms creates an object. Without it no notification arrives and nothing is processed, and nothing in Open Forms or the integration reports that.
+
+The integration has a dedicated adapter for this, `Notificaties_Subscribe` in the `xxllnc` configuration. It is **not** run automatically: it only has a Java listener, and no schedule, startup action or other adapter calls it. The Helm chart does not run it either. It is a one-time manual step for each environment.
+
+### Before you run it
+
+1. Check that the callback URL is final. The adapter sends it as configured in `openforms2xxllnc.connections.notificaties-api.subscription.callback`. The Notificaties API must be able to reach it. Use the path including `/api` when the URL goes straight to Frank!Framework, as in the tip above.
+1. Set `openforms2xxllnc.connections.notificaties-api.subscription.auth-alias`, and put a long random value in the **password** of that alias. The adapter sends it to the Notificaties API, which must send it back unchanged in the `Authorization` header of every notification. The integration compares it with the same alias.
+1. Set `openforms2xxllnc.connections.notificaties-api.subscription.filters.object-type` to the URL of the Open Forms object type. If you leave it empty, the filter is omitted and every object the Notificaties API reports on the channel results in a notification.
+1. Make sure the integration can call the Notificaties API: `notificaties-api.root-url` (with a trailing slash), and the `notificaties-api` alias, which is used as a `jwt` token unless you set another `auth-type`.
+1. Check whether a subscription for this callback already exists in the Notificaties API. The adapter does not check this.
+
+### Run it
+
+1. Open the Frank!Console of the integration and go to **Testing > Test a PipeLine**.
+1. Select the configuration `xxllnc` and the adapter `Notificaties_Subscribe`.
+1. Send a message. The adapter does not use the content of the message. Use `<dummy/>`.
+1. Read the result. The adapter validates its request against the subscription schema first, then sends `POST <root-url>abonnement`, retrying up to five times. Open the Ladybug report of the run to see the request and the response of the Notificaties API.
+
+:::note[Not tested against a live Notificaties API]
+The adapter, its request and its triggers were read from the source. The steps for **Test a PipeLine** and the `<dummy/>` message follow from how the adapter and the console work. They have not been run against a live Notificaties API for this documentation. Check the first run against the Notificaties API itself.
+:::
+
+The request contains the callback URL, the callback authorization value and a `kanalen` entry for the channel `objecten`, with the `objectType` filter when you set one.
+
+### Verify
+
+1. Look up the subscription (the Notificaties API calls it an `abonnement`) in the Notificaties API and check the callback URL, the channel and the filter.
+1. Create a test submission and check that a message appears in the `WorkflowSelector` queue.
+1. If the callback is rejected, see [Troubleshooting](../use-and-operate/troubleshooting.md): a missing `Authorization` header gives `403` and a wrong value `401`.
+
+### Run it again, or change it
+
+The adapter can only **create** a subscription. It does not look for an existing one and cannot update or delete one. Running it twice creates a second subscription, so the integration may receive each notification twice. After you change the callback URL, the callback secret or the object type, create the new subscription and remove the old one in the Notificaties API.
+
+## Configure API credentials
+
+Set `.auth-alias` and `.auth-type` under `openforms2xxllnc.connections.documenten-api`. For the notification route, also configure these settings under `.objects-api` and, if the integration creates the subscription, under `.notificaties-api` in the same connections namespace. The supported auth types are `jwt`, `basic`, and `value`. With `value`, the credential's password field provides the full `Authorization` header value.
+
+Keep the credentials in your deployment's credential store. If you enable [source cleanup](../use-and-operate/workflows/source-cleanup.md), the credentials also need permission to delete the relevant source resources.

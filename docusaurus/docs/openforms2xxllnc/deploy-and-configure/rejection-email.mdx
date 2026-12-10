@@ -1,0 +1,119 @@
+---
+sidebar_position: 50
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Rejection emails and templates
+
+The integration can notify the **submitter** when documents were not added. The workflow evaluates these conditions in order. Each reason has its own switch and named template under `openforms2xxllnc.workflows.on-error-actions`:
+
+| Reason | When it is selected | What to tell the submitter |
+| --- | --- | --- |
+| `on-case-not-found` | The case lookup returned no case. | Use a neutral message: say the documents could not be added and ask the submitter to check the case number. Do not say the case was not found. |
+| `on-subject-not-equals-case-subject` | A case was found but its initiator does not match the authenticated BSN or KvK number. | Use the same neutral message. Do not reveal whether the case exists, who initiated it, or its status. |
+| `on-case-closed` | The initiator matches and the case has a non-empty `einddatum`. | Explain that documents cannot be added to a closed case. |
+
+:::warning[Do not reveal whether a case exists]
+Use the same mail setting and, if enabled, the same subject and body for `on-case-not-found` and `on-subject-not-equals-case-subject`. Different wording, or sending mail for only one of these reasons, can reveal whether the case number exists. Keep the specific reason in operator diagnostics.
+:::
+
+Both SMTP and the specific reason's `send-mail` must be enabled. Otherwise the workflow raises the corresponding functional exception instead. Missing authentication, an unsupported form, a SOAP fault, an upload failure and a cleanup failure are **not** rejection-email triggers.
+
+When mail is enabled, the workflow queues `SendNoReplyUserEmailCommand` and stops processing the submission. A separate receiver selects the template, builds the message and calls SMTP. Neither successful queueing nor acceptance by the SMTP relay proves delivery to the mailbox.
+
+## Configure a reason and its template
+
+<Tabs groupId="deployment" queryString>
+<TabItem value="docker" label="Docker">
+
+Set the following runtime properties to use the same neutral email for both rejection branches. Configure the `noreply-smtp` credential alias in your credential store. Choose the port and SSL setting required by your relay:
+
+```properties title="Deployment properties (example)"
+openforms2xxllnc.connections.noreply-smtp.enabled=true
+openforms2xxllnc.connections.noreply-smtp.host=smtp.example.invalid
+openforms2xxllnc.connections.noreply-smtp.port=587
+openforms2xxllnc.connections.noreply-smtp.auth-alias=noreply-smtp
+openforms2xxllnc.connections.noreply-smtp.default-from-name=Gemeente Voorbeeld
+openforms2xxllnc.connections.noreply-smtp.default-from-address=noreply@example.invalid
+openforms2xxllnc.workflows.on-error-actions.on-case-not-found.send-mail=true
+openforms2xxllnc.workflows.on-error-actions.on-case-not-found.template-name=document-addition-rejected
+openforms2xxllnc.workflows.on-error-actions.on-subject-not-equals-case-subject.send-mail=true
+openforms2xxllnc.workflows.on-error-actions.on-subject-not-equals-case-subject.template-name=document-addition-rejected
+```
+
+`openforms2xxllnc.mail-templates.templates-file` defaults to `MailTemplates.xml`. Mount the following file in `/opt/frank/resources/`. Add a sibling `mailTemplates` element per additional template, each with a unique `name`.
+
+```xml title="MailTemplates.xml"
+<root>
+  <mailTemplates>
+    <name>document-addition-rejected</name>
+    <subject>Documenten toevoegen niet gelukt</subject>
+    <messageType>text/plain</messageType>
+    <message>We konden uw documenten niet toevoegen. Controleer het zaaknummer in uw oorspronkelijke bevestiging.
+
+Met vriendelijke groet,
+?{vars.signature-from-name}</message>
+  </mailTemplates>
+</root>
+```
+
+The [bundled XML](https://github.com/wearefrank/openforms2xxllnc/blob/main/src/main/resources/MailTemplates.xml) includes `unable-to-add-document-to-case-default`, which says the case number is incorrect. Use a neutral template such as the one above instead. For HTML bodies, use `text/html` and enclose the markup in CDATA as in the bundled file.
+
+</TabItem>
+<TabItem value="helm" label="Kubernetes / Helm">
+
+Set the SMTP connection, per-reason switches and templates under the chart's `openforms2xxllnc` values. For example:
+
+```yaml title="values.yaml (mail excerpt)"
+openforms2xxllnc:
+  connections:
+    noReplySmtp:
+      enabled: true
+      host: smtp.example.invalid
+      port: 587
+      authAlias: noreply-smtp
+      defaultFromName: Gemeente Voorbeeld
+      defaultFromAddress: noreply@example.invalid
+  workflows:
+    onErrorActions:
+      onCaseNotFound:
+        sendMail: true
+        templateName: document-addition-rejected
+      onSubjectNotEqualsCaseSubject:
+        sendMail: true
+        templateName: document-addition-rejected
+  mailTemplates:
+    templates:
+      - name: document-addition-rejected
+        subject: Documenten toevoegen niet gelukt
+        messageType: text/plain
+        message: |
+          We konden uw documenten niet toevoegen. Controleer het zaaknummer in uw oorspronkelijke bevestiging.
+
+          Met vriendelijke groet,
+          ?{vars.signature-from-name}
+```
+
+Supply the relay's `useSsl` setting explicitly for your environment. Configure `onCaseClosed` separately if you want to notify a verified initiator that their case is closed. Instead of generating XML, you can set `openforms2xxllnc.mailTemplates.existingConfigMap` to a ConfigMap with a `MailTemplates.xml` key. The chart mounts it at `/opt/frank/resources/MailTemplates.xml`. After changing an externally managed ConfigMap, ensure pods are rolled so the file mounted via `subPath` is refreshed.
+
+</TabItem>
+</Tabs>
+
+## What can be substituted?
+
+The handler substitutes variables in the template file **before** selecting the entry whose `name` matches the reason's `template-name`. These are the two parameters the [mail handler](https://github.com/wearefrank/openforms2xxllnc/blob/main/src/main/configurations/xxllnc/Configuration_Handler_SendNoReplyUserEmailCommand.xml) supplies:
+
+| Token | Value |
+| --- | --- |
+| `?{vars.case-reference}` | The **target case number entered on the form**, including when lookup failed. It is not Open Forms' `public_reference`. |
+| `?{vars.signature-from-name}` | `openforms2xxllnc.connections.noreply-smtp.signature-from-name`; by default it follows `default-from-name`. This is the signature text, not the sender address. |
+
+Do not assume arbitrary form fields are available as template variables. The recipient is not a template variable: the handler reads an `eMailadres…` field under `contactgegevens…` or `communicatie…` in the **selected authenticated field set**. The first comma-separated address is `To`; additional addresses are `Cc`, visible to recipients. Validate which addresses your form permits.
+
+## Check delivery
+
+1. Use a test mailbox. Submit once with a nonexistent synthetic case number, then with an existing synthetic case whose initiator does not match the submitter. For local Docker development the `docker-compose.frank.smtp.yaml` override adds MailSlurper and sets the relay host/port; you still need SMTP enabled, each reason enabled, and a matching template. Open its web UI on `http://localhost:8026/`.
+1. Verify that both emails have the same subject and body and that neither reveals whether the case exists. Check the signature, sender and recipients. No document should have been uploaded or deleted.
+1. If no email appears, inspect the originating decision, then the mail receiver and its ErrorStore. `TemplateNotFound_Exception` indicates the configured name did not select a usable entry. Correct the template or relay, then retry **the mail command**, not the original form.
